@@ -56,11 +56,30 @@ export const subscribeToCompanies = (onUpdate: (companies: Company[]) => void) =
     });
 };
 
+// --- Clean Data (Remove undefined for Firebase) ---
+const cleanData = (obj: any): any => {
+    if (obj === undefined) return undefined;
+    if (obj === null) return null;
+    if (obj instanceof Date) return obj;
+    if (Array.isArray(obj)) return obj.map(cleanData).filter(v => v !== undefined);
+    if (typeof obj === 'object') {
+        const newObj: any = {};
+        Object.keys(obj).forEach(key => {
+            const val = cleanData(obj[key]);
+            if (val !== undefined) {
+                newObj[key] = val;
+            }
+        });
+        return newObj;
+    }
+    return obj;
+};
+
 // --- Save ---
 export const saveCompanyToFirebase = async (company: Company) => {
     try {
-        // Tarihleri Firestore'un anlayacağı formata çevirmek gerekebilir ama JS SDK genelde Date objesini Timestamp'e çevirir.
-        await setDoc(doc(db, COLLECTION_NAME, company.id), company);
+        const cleaned = cleanData(company);
+        await setDoc(doc(db, COLLECTION_NAME, company.id), cleaned);
     } catch (e: any) {
         console.error("Firebase kayıt hatası:", e);
         throw e;

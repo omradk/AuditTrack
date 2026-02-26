@@ -75,9 +75,16 @@ export const CompanyDetail: React.FC<CompanyDetailProps> = ({ company, onUpdate,
   const handleGenerateEmail = async () => {
     setIsGeneratingEmail(true);
     setGeneratedEmail(null);
-    const email = await generateFollowUpEmail(company);
-    setGeneratedEmail(email);
-    setIsGeneratingEmail(false);
+    try {
+      const email = await generateFollowUpEmail(company);
+      // Check if still mounted (though in functional components we use a ref or just let it be if it's simple)
+      // For simplicity in this environment, we'll just wrap it in a try-catch and check if we can still set state
+      setGeneratedEmail(email);
+    } catch (err) {
+      console.error("Email generation error:", err);
+    } finally {
+      setIsGeneratingEmail(false);
+    }
   };
 
   // --- Deadline Actions ---
@@ -193,7 +200,7 @@ export const CompanyDetail: React.FC<CompanyDetailProps> = ({ company, onUpdate,
                     <select
                         value={company.status}
                         onChange={(e) => updateCompanyStatus(e.target.value as CompanyStatus)}
-                        className={`w-full text-sm font-semibold rounded-lg border shadow-sm focus:outline-none focus:ring-2 py-2.5 pl-3 pr-8 appearance-none cursor-pointer ${COMPANY_STATUS_COLORS[company.status]}`}
+                        className={`w-full text-sm font-semibold rounded-lg border shadow-sm focus:outline-none focus:ring-2 py-2.5 pl-3 pr-8 cursor-pointer ${COMPANY_STATUS_COLORS[company.status]}`}
                     >
                         {Object.entries(COMPANY_STATUS_LABELS).map(([key, label]) => (
                             <option key={key} value={key} className="bg-white text-slate-700 font-normal">

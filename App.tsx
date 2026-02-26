@@ -78,7 +78,15 @@ const App: React.FC = () => {
 
   // Firma Güncelleme
   const handleUpdateCompany = async (updatedCompany: Company) => {
-    await saveCompanyToFirebase(updatedCompany);
+    // Optimistic update: Update local state immediately so UI feels snappy
+    setCompanies(prev => prev.map(c => c.id === updatedCompany.id ? updatedCompany : c));
+    
+    try {
+      await saveCompanyToFirebase(updatedCompany);
+    } catch (error) {
+      console.error("Firma güncellenirken hata oluştu:", error);
+      // Revert or handle error if needed - the onSnapshot listener will eventually sync back with server truth
+    }
   };
 
   // Firma Silme
