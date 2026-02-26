@@ -1,9 +1,11 @@
-// Import the functions you need from the SDKs you need
 import { initializeApp } from "firebase/app";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query } from "firebase/firestore";
+import { getAuth, signInAnonymously, signOut, onAuthStateChanged, User, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
+import { Company } from "../types";
 
-// Your web app's Firebase configuration
+// ------------------------------------------------------------------
+// FIREBASE AYARLARI
+// ------------------------------------------------------------------
 const firebaseConfig = {
   apiKey: "AIzaSyC6D0iqyWfq_IaYtY_sBTr_BbucDCAOGOc",
   authDomain: "audittrackv1.firebaseapp.com",
@@ -19,7 +21,7 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 
 // Auth Exportları
-export { auth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged };
+export { auth, signInAnonymously, signOut, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword };
 export type { User };
 
 const COLLECTION_NAME = "companies";
