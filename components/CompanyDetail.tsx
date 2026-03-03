@@ -125,6 +125,30 @@ export const CompanyDetail: React.FC<CompanyDetailProps> = ({ company, onUpdate,
       });
   };
 
+  const handleSampleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const val = e.target.value;
+      const newDate = val ? new Date(val) : undefined;
+      const validDate = newDate && !isNaN(newDate.getTime()) ? newDate : undefined;
+
+      onUpdate({
+          ...company,
+          sampleDate: validDate,
+          lastUpdated: new Date()
+      });
+  };
+
+  const handleReportDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const val = e.target.value;
+      const newDate = val ? new Date(val) : undefined;
+      const validDate = newDate && !isNaN(newDate.getTime()) ? newDate : undefined;
+
+      onUpdate({
+          ...company,
+          reportDate: validDate,
+          lastUpdated: new Date()
+      });
+  };
+
   const progress = calculateProgress();
   
   // Safe calculation for days remaining
@@ -234,6 +258,27 @@ export const CompanyDetail: React.FC<CompanyDetailProps> = ({ company, onUpdate,
                               onChange={handleDeadlineChange}
                               className="w-full text-sm bg-white border-slate-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 py-2 px-3"
                           />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                          <div>
+                              <label className="block text-xs font-semibold text-slate-500 uppercase mb-1.5">Numune Tarihi</label>
+                              <input 
+                                  type="date"
+                                  value={getSafeISOString(company.sampleDate)}
+                                  onChange={handleSampleDateChange}
+                                  className="w-full text-sm bg-white border-slate-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 py-2 px-3"
+                              />
+                          </div>
+                          <div>
+                              <label className="block text-xs font-semibold text-slate-500 uppercase mb-1.5">Rapor Tarihi</label>
+                              <input 
+                                  type="date"
+                                  value={getSafeISOString(company.reportDate)}
+                                  onChange={handleReportDateChange}
+                                  className="w-full text-sm bg-white border-slate-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 py-2 px-3"
+                              />
+                          </div>
                       </div>
 
                       {company.status !== CompanyStatus.CLOSED && (

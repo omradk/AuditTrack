@@ -38,8 +38,20 @@ export const Analytics: React.FC<AnalyticsProps> = ({ companies }) => {
            && c.auditClosingDate && !isNaN(new Date(c.auditClosingDate).getTime())
            && c.auditOpeningDate && !isNaN(new Date(c.auditOpeningDate).getTime())
     ).map(c => {
-      const days = getBusinessDays(new Date(c.auditOpeningDate), new Date(c.auditClosingDate!));
-      return { ...c, days };
+      const closingDate = new Date(c.auditClosingDate!);
+      const days = getBusinessDays(new Date(c.auditOpeningDate), closingDate);
+      
+      let sampleToClosing = null;
+      if (c.sampleDate && !isNaN(new Date(c.sampleDate).getTime())) {
+          sampleToClosing = getBusinessDays(new Date(c.sampleDate), closingDate);
+      }
+
+      let reportToClosing = null;
+      if (c.reportDate && !isNaN(new Date(c.reportDate).getTime())) {
+          reportToClosing = getBusinessDays(new Date(c.reportDate), closingDate);
+      }
+
+      return { ...c, days, sampleToClosing, reportToClosing };
     });
 
     const totalClosed = closedAudits.length;
@@ -47,6 +59,16 @@ export const Analytics: React.FC<AnalyticsProps> = ({ companies }) => {
     // Overall Average
     const totalDays = closedAudits.reduce((acc, curr) => acc + curr.days, 0);
     const avgDays = totalClosed > 0 ? Math.round((totalDays / totalClosed) * 10) / 10 : 0;
+
+    // Sample to Closing Average
+    const auditsWithSample = closedAudits.filter(c => c.sampleToClosing !== null);
+    const totalSampleDays = auditsWithSample.reduce((acc, curr) => acc + (curr.sampleToClosing || 0), 0);
+    const avgSampleDays = auditsWithSample.length > 0 ? Math.round((totalSampleDays / auditsWithSample.length) * 10) / 10 : 0;
+
+    // Report to Closing Average
+    const auditsWithReport = closedAudits.filter(c => c.reportToClosing !== null);
+    const totalReportDays = auditsWithReport.reduce((acc, curr) => acc + (curr.reportToClosing || 0), 0);
+    const avgReportDays = auditsWithReport.length > 0 ? Math.round((totalReportDays / auditsWithReport.length) * 10) / 10 : 0;
 
     // Monthly Averages
     const monthlyData: Record<string, { totalDays: number, count: number }> = {};
@@ -88,7 +110,7 @@ export const Analytics: React.FC<AnalyticsProps> = ({ companies }) => {
     const bestAudit = sortedByDays.length > 0 ? sortedByDays[0] : null;
     const worstAudit = sortedByDays.length > 0 ? sortedByDays[sortedByDays.length - 1] : null;
 
-    return { totalClosed, avgDays, chartData, closedAudits, bestAudit, worstAudit };
+    return { totalClosed, avgDays, avgSampleDays, avgReportDays, chartData, closedAudits, bestAudit, worstAudit };
   }, [companies]);
 
   // SVG Chart Helper
@@ -145,6 +167,34 @@ export const Analytics: React.FC<AnalyticsProps> = ({ companies }) => {
            </div>
            <div className="bg-amber-100 p-4 rounded-xl text-amber-600">
               <TrendingUp className="w-8 h-8" />
+           </div>
+        </div>
+
+        {/* Card 4: Sample to Closing */}
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between relative overflow-hidden">
+           <div className="relative z-10">
+              <p className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Numune → Kapanış</p>
+               <div className="flex items-baseline mt-2">
+                 <h3 className="text-4xl font-black text-blue-500">{stats.avgSampleDays}</h3>
+                 <span className="ml-2 text-sm font-bold text-slate-400">Ort. Gün</span>
+              </div>
+           </div>
+           <div className="bg-blue-100 p-4 rounded-xl text-blue-600">
+              <Clock className="w-8 h-8" />
+           </div>
+        </div>
+
+        {/* Card 5: Report to Closing */}
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between relative overflow-hidden">
+           <div className="relative z-10">
+              <p className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Rapor → Kapanış</p>
+               <div className="flex items-baseline mt-2">
+                 <h3 className="text-4xl font-black text-purple-500">{stats.avgReportDays}</h3>
+                 <span className="ml-2 text-sm font-bold text-slate-400">Ort. Gün</span>
+              </div>
+           </div>
+           <div className="bg-purple-100 p-4 rounded-xl text-purple-600">
+              <CheckCircle2 className="w-8 h-8" />
            </div>
         </div>
       </div>
@@ -215,13 +265,15 @@ export const Analytics: React.FC<AnalyticsProps> = ({ companies }) => {
                          <th className="px-6 py-4 font-semibold text-slate-500">Audit ID</th>
                          <th className="px-6 py-4 font-semibold text-slate-500">Açılış Tarihi</th>
                          <th className="px-6 py-4 font-semibold text-slate-500">Kapanış Tarihi</th>
-                         <th className="px-6 py-4 font-semibold text-slate-500 text-right">Süre (İş Günü)</th>
+                         <th className="px-6 py-4 font-semibold text-slate-500 text-right">Numune → Kapanış</th>
+                          <th className="px-6 py-4 font-semibold text-slate-500 text-right">Rapor → Kapanış</th>
+                          <th className="px-6 py-4 font-semibold text-slate-500 text-right">Toplam Süre</th>
                      </tr>
                  </thead>
                  <tbody className="divide-y divide-slate-100">
                      {stats.closedAudits.length === 0 ? (
                          <tr>
-                             <td colSpan={5} className="px-6 py-8 text-center text-slate-400 italic">
+                             <td colSpan={7} className="px-6 py-8 text-center text-slate-400 italic">
                                  Henüz kapatılmış bir denetim bulunmuyor.
                              </td>
                          </tr>
@@ -235,6 +287,12 @@ export const Analytics: React.FC<AnalyticsProps> = ({ companies }) => {
                                  </td>
                                  <td className="px-6 py-4 text-slate-500">
                                      {new Date(company.auditClosingDate!).toLocaleDateString('tr-TR')}
+                                 </td>
+                                 <td className="px-6 py-4 text-right text-slate-500 font-medium">
+                                     {company.sampleToClosing !== null ? `${company.sampleToClosing} Gün` : '-'}
+                                 </td>
+                                 <td className="px-6 py-4 text-right text-slate-500 font-medium">
+                                     {company.reportToClosing !== null ? `${company.reportToClosing} Gün` : '-'}
                                  </td>
                                  <td className="px-6 py-4 text-right">
                                      <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold ${

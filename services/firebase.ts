@@ -40,6 +40,8 @@ const parseDates = (company: Company): Company => {
         auditOpeningDate: toDate(company.auditOpeningDate) || new Date(),
         deadlineDate: toDate(company.deadlineDate),
         auditClosingDate: toDate(company.auditClosingDate),
+        sampleDate: toDate(company.sampleDate),
+        reportDate: toDate(company.reportDate),
         lastUpdated: toDate(company.lastUpdated) || new Date(),
     };
 };

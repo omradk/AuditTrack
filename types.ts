@@ -43,6 +43,8 @@ export interface Company {
   auditOpeningDate: Date; // When the audit started
   deadlineDate?: Date; // Deadline for document submission
   auditClosingDate?: Date; // When the audit was closed
+  sampleDate?: Date; // When the sample was taken
+  reportDate?: Date; // When the report was issued
   lastUpdated: Date;
 }
 
