@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Company, DocStatus, CompanyStatus, COMPANY_STATUS_LABELS, COMPANY_STATUS_COLORS } from '../types';
-import { Plus, Search, ChevronRight, FileCheck, AlertTriangle, Building2, Calendar, Trash2, Hash, Clock, AlertCircle, Hourglass } from 'lucide-react';
+import { Plus, Search, ChevronRight, FileCheck, AlertTriangle, Building2, Calendar, Trash2, Hash, Clock, AlertCircle, Hourglass, LayoutGrid, List } from 'lucide-react';
 import { ProgressBar } from './ProgressBar';
 
 interface DashboardProps {
@@ -22,6 +22,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ companies, onSelectCompany
       return d.toISOString().split('T')[0];
   });
   const [searchTerm, setSearchTerm] = useState('');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [statusFilter, setStatusFilter] = useState<CompanyStatus | 'ALL' | 'OPEN'>('ALL');
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,10 +40,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ companies, onSelectCompany
     }
   };
 
-  const filteredCompanies = companies.filter(c => 
-    c.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    (c.auditId && c.auditId.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  const filteredCompanies = companies.filter(c => {
+    const matchesSearch = c.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                          (c.auditId && c.auditId.toLowerCase().includes(searchTerm.toLowerCase()));
+    const matchesStatus = 
+      statusFilter === 'ALL' ? true :
+      statusFilter === 'OPEN' ? c.status !== CompanyStatus.CLOSED :
+      c.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
 
   // Sort: Oldest audit opening date first (Ascending)
   const sortedCompanies = [...filteredCompanies].sort((a, b) => {
@@ -99,32 +106,70 @@ export const Dashboard: React.FC<DashboardProps> = ({ companies, onSelectCompany
         </button>
       </div>
       
-      {/* Search Bar */}
-      <div className="relative mb-8 group">
-        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-          <Search className="h-5 w-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
+      {/* Controls Row */}
+      <div className="flex flex-col sm:flex-row gap-4 mb-8">
+        {/* Search Bar */}
+        <div className="relative flex-1 group">
+          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+            <Search className="h-5 w-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
+          </div>
+          <input
+            type="text"
+            className="block w-full pl-11 pr-4 py-3 border-0 bg-white rounded-2xl text-slate-900 shadow-sm ring-1 ring-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all text-sm sm:text-base"
+            placeholder="Firma adı veya Audit ID ile arama yapın..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
-        <input
-          type="text"
-          className="block w-full pl-11 pr-4 py-3 border-0 bg-white rounded-2xl text-slate-900 shadow-sm ring-1 ring-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all text-lg"
-          placeholder="Firma adı veya Audit ID ile arama yapın..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
+
+        {/* Status Filter */}
+        <div className="sm:w-48">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as CompanyStatus | 'ALL' | 'OPEN')}
+            className="block w-full py-3 pl-4 pr-10 border-0 bg-white rounded-2xl text-slate-700 shadow-sm ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all text-sm sm:text-base cursor-pointer"
+          >
+            <option value="ALL">Tüm Statüler</option>
+            <option value="OPEN">Açık Denetimler</option>
+            {Object.entries(COMPANY_STATUS_LABELS).map(([key, label]) => (
+              <option key={key} value={key}>{label}</option>
+            ))}
+          </select>
+        </div>
+
+        {/* View Toggle */}
+        <div className="flex bg-white rounded-2xl p-1 shadow-sm ring-1 ring-slate-200">
+          <button
+            onClick={() => setViewMode('grid')}
+            className={`flex-1 sm:flex-none flex items-center justify-center px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+              viewMode === 'grid' ? 'bg-slate-100 text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            <LayoutGrid className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => setViewMode('list')}
+            className={`flex-1 sm:flex-none flex items-center justify-center px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+              viewMode === 'list' ? 'bg-slate-100 text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            <List className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
-      {/* Grid List */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
-        {sortedCompanies.length === 0 ? (
-          <div className="col-span-full py-20 bg-white rounded-3xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-center">
-            <div className="bg-slate-50 p-4 rounded-full mb-4">
-              <Building2 className="w-8 h-8 text-slate-300" />
-            </div>
-            <h3 className="text-lg font-medium text-slate-900">Firma Bulunamadı</h3>
-            <p className="text-slate-500 max-w-xs mx-auto mt-1">Listenizde henüz firma yok veya arama kriterinize uygun sonuç bulunamadı.</p>
+      {/* Content Area */}
+      {sortedCompanies.length === 0 ? (
+        <div className="col-span-full py-20 bg-white rounded-3xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-center">
+          <div className="bg-slate-50 p-4 rounded-full mb-4">
+            <Building2 className="w-8 h-8 text-slate-300" />
           </div>
-        ) : (
-          sortedCompanies.map(company => {
+          <h3 className="text-lg font-medium text-slate-900">Firma Bulunamadı</h3>
+          <p className="text-slate-500 max-w-xs mx-auto mt-1">Listenizde henüz firma yok veya arama kriterinize uygun sonuç bulunamadı.</p>
+        </div>
+      ) : viewMode === 'grid' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+          {sortedCompanies.map(company => {
             const stats = getStats(company);
             const missingDocs = getMissingDocs(company);
             const isClosed = company.status === CompanyStatus.CLOSED;
@@ -237,9 +282,86 @@ export const Dashboard: React.FC<DashboardProps> = ({ companies, onSelectCompany
                 </div>
               </div>
             );
-          })
-        )}
-      </div>
+          })}
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 border-b border-slate-200">
+                <tr>
+                  <th className="px-6 py-4 font-semibold text-slate-500">Firma Adı</th>
+                  <th className="px-6 py-4 font-semibold text-slate-500">Statü</th>
+                  <th className="px-6 py-4 font-semibold text-slate-500">İlerleme</th>
+                  <th className="px-6 py-4 font-semibold text-slate-500">Son Teslim</th>
+                  <th className="px-6 py-4 font-semibold text-slate-500 text-right">İşlemler</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {sortedCompanies.map(company => {
+                  const stats = getStats(company);
+                  const isClosed = company.status === CompanyStatus.CLOSED;
+                  const deadlineStatus = getDeadlineStatus(company.deadlineDate);
+                  const DeadlineIcon = deadlineStatus.icon;
+
+                  return (
+                    <tr 
+                      key={company.id} 
+                      onClick={() => onSelectCompany(company)}
+                      className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                    >
+                      <td className="px-6 py-4">
+                        <div className="font-medium text-slate-900 group-hover:text-indigo-600 transition-colors">{company.name}</div>
+                        <div className="flex items-center text-xs text-slate-500 mt-1 gap-2">
+                          <span>{company.email}</span>
+                          {company.auditId && (
+                            <span className="inline-flex items-center text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">
+                              <Hash className="w-3 h-3 mr-0.5" />
+                              {company.auditId}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${COMPANY_STATUS_COLORS[company.status]}`}>
+                          {COMPANY_STATUS_LABELS[company.status]}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="flex-1 max-w-[100px]">
+                            <ProgressBar percentage={stats.percentage} />
+                          </div>
+                          <span className="text-xs font-medium text-slate-600">%{stats.percentage}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        {!isClosed && company.deadlineDate ? (
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${deadlineStatus.bg} ${deadlineStatus.color}`}>
+                            <DeadlineIcon className="w-3 h-3 mr-1" />
+                            {deadlineStatus.text}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 text-xs">-</span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button 
+                          onClick={(e) => { e.stopPropagation(); onDeleteCompany(company.id); }}
+                          className="text-slate-300 hover:text-red-500 p-2 rounded-lg hover:bg-red-50 transition-colors"
+                          title="Sil"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Modern Modal */}
       {isModalOpen && (
