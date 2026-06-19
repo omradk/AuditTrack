@@ -6,6 +6,27 @@ interface AnalyticsProps {
   companies: Company[];
 }
 
+// 2026 Turkey Official Holidays Map ('full' = full holiday, 'half' = half holiday)
+const HOLIDAYS_2026: Record<string, 'full' | 'half'> = {
+  '2026-01-01': 'full',
+  '2026-03-19': 'half',
+  '2026-03-20': 'full',
+  '2026-03-21': 'full',
+  '2026-03-22': 'full',
+  '2026-04-23': 'full',
+  '2026-05-01': 'full',
+  '2026-05-19': 'full',
+  '2026-05-26': 'half',
+  '2026-05-27': 'full',
+  '2026-05-28': 'full',
+  '2026-05-29': 'full',
+  '2026-05-30': 'full',
+  '2026-07-15': 'full',
+  '2026-08-30': 'full',
+  '2026-10-28': 'half',
+  '2026-10-29': 'full',
+};
+
 // Helper: Calculate business days between two dates
 const getBusinessDays = (startDate: Date, endDate: Date): number => {
   let count = 0;
@@ -22,11 +43,23 @@ const getBusinessDays = (startDate: Date, endDate: Date): number => {
     const dayOfWeek = curDate.getDay();
     // 0 = Sunday, 6 = Saturday
     if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-      count++;
+      const year = curDate.getFullYear();
+      const month = String(curDate.getMonth() + 1).padStart(2, '0');
+      const day = String(curDate.getDate()).padStart(2, '0');
+      const dateStr = `${year}-${month}-${day}`;
+      const holidayType = HOLIDAYS_2026[dateStr];
+      
+      if (holidayType === 'full') {
+        // Full holiday, 0 working day added
+      } else if (holidayType === 'half') {
+        count += 0.5; // Half holiday, 0.5 working day added
+      } else {
+        count += 1;
+      }
     }
     curDate.setDate(curDate.getDate() + 1);
   }
-  return Math.max(1, count); // Minimum 1 day if dates are same
+  return count > 0 ? count : 1; // Minimum 1 day fallback
 };
 
 export const Analytics: React.FC<AnalyticsProps> = ({ companies }) => {
